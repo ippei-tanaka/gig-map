@@ -10,6 +10,7 @@ export type Contribution = {
   id: string;
   hue: number; // 0..1
   points: number[];
+  message?: string | null; // the visitor's own words, optional
   created_at?: string;
 };
 
@@ -39,11 +40,11 @@ export async function loadContributions(): Promise<Contribution[]> {
   if (!supabase) return readLocal();
   const { data, error } = await supabase
     .from(TABLE)
-    .select("id, hue, points, created_at")
+    .select("id, hue, points, message, created_at")
     .order("created_at", { ascending: false })
     .limit(LOAD_LIMIT);
   if (error) {
-    console.error("Failed to load contributions", error);
+    console.error(`Failed to load contributions: ${error.message}`, error);
     return [];
   }
   return (data ?? []).reverse();
@@ -58,8 +59,8 @@ export async function saveContribution(c: Contribution): Promise<void> {
   }
   const { error } = await supabase
     .from(TABLE)
-    .insert({ id: c.id, hue: c.hue, points: c.points });
-  if (error) console.error("Failed to save contribution", error);
+    .insert({ id: c.id, hue: c.hue, points: c.points, message: c.message ?? null });
+  if (error) console.error(`Failed to save contribution: ${error.message}`, error);
 }
 
 /**
